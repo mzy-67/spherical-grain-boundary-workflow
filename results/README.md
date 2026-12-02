@@ -12,6 +12,26 @@ This directory and the associated GitHub release contain the LLZO spherical grai
 - No empty cells occur in the 1,211 released rows.
 - Column definitions and units are in [`../docs/DATA_DICTIONARY.md`](../docs/DATA_DICTIONARY.md).
 
+### Transport uncertainty tables
+
+- [Conductivity and diffusion](transport_uncertainty/conductivity_and_diffusion.csv):
+  one row per public GB ID and temperature. Units: S/m for conductivity,
+  m²/s for diffusion, and K for temperature.
+- [Activation energy](transport_uncertainty/activation_energy.csv): one row per
+  public GB ID, with the four-temperature Arrhenius estimate in eV.
+
+Join the tables to `outputs.xlsx` on `id`. Columns prefixed with `original_`
+retain the original estimates. The suffixes `_mean`, `_sd`, `_low95`, and
+`_high95` denote the posterior mean, standard deviation, and endpoints of the
+central 95% credible interval. These are single-trajectory estimates from
+kinisi 2.1.0 (10–40 ps lag times); activation energies propagate the diffusion
+posteriors from all four temperatures.
+
+For counts or summary statistics, select `status == valid` and an empty
+`duplicate_of`: this gives 4,824 GB–temperature estimates and 1,195 activation
+energies. GB760 shares GB14's archived trajectories. Failed estimates retain
+their IDs and a reason in `detail`; empty posterior fields do not mean zero.
+
 ### Structure archives
 
 The large archives are assets of the [`dataset-v1.0` GitHub release](https://github.com/mzy-67/spherical-grain-boundary-workflow/releases/tag/dataset-v1.0):
