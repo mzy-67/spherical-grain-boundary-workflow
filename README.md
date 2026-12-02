@@ -1,5 +1,7 @@
 # Spherical Grain-Boundary Workflow
 
+**Reproducibility example:** [one full GB431 trajectory at 973.15 K, transport analysis and Li softness](examples/gb431_973K/README.md).
+
 A material-agnostic, configuration-driven workflow for constructing, optimizing, annealing, and analyzing spherical grain-boundary (GB) models.
 
 The code uses pymatgen and InterfaceMaster for geometry generation, scikit-optimize for interfacial translation/gap searches, Jobflow for orchestration, and LAMMPS for energy minimization and molecular dynamics. The interatomic potential, chemical species, masses, mobile carrier, charge number, temperature schedule, radii, and cluster resources are all configured in YAML rather than hard-coded in Python.
@@ -117,7 +119,7 @@ The compact result table is version-controlled in this repository. The two large
 
 Both archives use `<GB id>.data` filenames and contain the same set of 1,230 IDs that completed Bayesian optimization. `no-opt-data1.zip` contains the pre-optimization structures and `opt-data1.zip` contains their corresponding post-optimization structures. The `id` column in `outputs.xlsx` maps directly to the numeric `.data` filename in both archives. The workbook contains the 1,211 structures that also completed MSD analysis; the remaining 19 optimized structures failed during MSD calculation. See [`results/README.md`](results/README.md) and [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) for provenance, units, archive layout, and integrity checks.
 
-The DeePMD checkpoint, trajectories, and scheduler logs are not redistributed here. Cite the original potential publication and follow its license.
+One representative full MD trajectory is included in the GB431 worked example. The remaining trajectories, the DeePMD checkpoint and scheduler logs are not redistributed here. Cite the original potential publication and follow its license.
 
 ## Output contract
 

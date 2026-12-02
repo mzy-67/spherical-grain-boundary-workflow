@@ -42,6 +42,7 @@ slurm-*.out
 *.pkl
 *.joblib
 *.npz
+!analysis/softness/svm_softness_model_scaler_Dcum_MSD_top15_noLiLi.npz
 *.h5
 *.hdf5
 *.parquet

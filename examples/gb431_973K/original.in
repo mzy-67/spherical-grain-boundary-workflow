@@ -1,0 +1,80 @@
+
+# -------- 初始化与力场 --------
+units           metal
+atom_style      atomic
+dimension       3
+boundary        f f f
+read_data       gb_sorted.data
+mass 1 6.941       # Li
+mass 2 138.9055    # La
+mass 3 91.224      # Zr
+mass 4 15.9994     # O
+pair_style     deepmd LLZO-c.pb
+pair_coeff     * *
+timestep       0.001           # 1 fs
+neighbor       6.0 bin
+neigh_modify   every 5 delay 0 check yes
+# -------- 定义核心/表面原子并固定表面 --------
+# 盒子中心
+variable cx equal (xlo+xhi)/2.0
+variable cy equal (ylo+yhi)/2.0
+variable cz equal (zlo+zhi)/2.0
+variable dz equal 15     
+variable zlow  equal ${cz}-${dz}
+variable zhigh equal ${cz}+${dz}
+variable Rcore equal 39.0
+variable rcore equal 35.0
+region  slab block INF INF INF INF ${zlow} ${zhigh} units box
+region  core_outer  sphere ${cx} ${cy} ${cz} ${Rcore} units box
+region  core_inner  sphere ${cx} ${cy} ${cz} ${rcore} units box
+group   core   region core_outer          # 可动的“核心原子”
+group   core_inner   region core_inner
+group   fixed  subtract all core           # 外层壳：固定不动
+group   slab  region slab
+group   li       type 1
+group   li_core intersect li core_inner slab
+group   li_c   intersect  li core
+# 把固定层速度清零 + 力清零
+velocity fixed set 0.0 0.0 0.0
+fix freeze fixed setforce 0.0 0.0 0.0
+# Li 与 Li 核心
+# -------- 热浴参数 & 当前温度 --------
+variable Tdamp equal 100.0*dt              # ~100 步的温度驰豫时间
+variable T equal 973.15
+print "===== Run MSD at T = ${T} K ====="
+# -------- 1. 在该温度下先平衡一段时间 --------
+velocity core create ${T} 12345 mom yes dist gaussian
+fix f_nvt_eq core nvt temp ${T} ${T} ${Tdamp}
+thermo       100
+thermo_style custom step temp pe
+run 4000                   # 4 ps 平衡
+unfix f_nvt_eq
+# -------- 2. 重新计时，打开 MSD 统计 + 生产模拟 --------
+reset_timestep 0
+dump d_traj all custom 500 traj_T${T}.lammpstrj id element type x y z
+# Full-system coordinates every 500 steps (0.5 ps).
+dump_modify d_traj sort id element Li La Zr O
+# 只对核心 Li 计算 MSD，去掉质心漂移
+compute msd_li li_core msd com yes    # c_msd_li[1..4]
+compute msd_core  li_c msd com yes
+# Save the instantaneous MSD every step (1 fs).
+fix f_msd all ave/time 1 1 1 c_msd_li[1] c_msd_li[2] c_msd_li[3] c_msd_li[4] c_msd_core[1] c_msd_core[2] c_msd_core[3] c_msd_core[4] file msd_T${T}.dat
+# 输出文件每行： time  MSDx  MSDy  MSDz  MSD_total
+# Production: 50 ps.
+fix f_nvt_prod core nvt temp ${T} ${T} ${Tdamp}
+thermo       1000
+thermo_style custom step temp c_msd_li[4]
+run 50000                      # 50000 * 0.001 ps = 50 ps
+unfix f_nvt_prod
+# 关掉 MSD 相关
+unfix f_msd
+#unfix f_rdf_li_li
+#unfix f_rdf_li_o
+#unfix f_rdf_li_la
+#unfix f_rdf_li_zr
+uncompute msd_li
+uncompute msd_core
+#uncompute rdf_li_li
+#uncompute rdf_li_o
+#uncompute rdf_li_la
+#uncompute rdf_li_zr
