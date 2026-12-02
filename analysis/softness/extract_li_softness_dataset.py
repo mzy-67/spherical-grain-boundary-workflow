@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import json
 import math
 from pathlib import Path
@@ -23,6 +24,12 @@ except Exception:  # pragma: no cover - handled at runtime on HPC
 
 
 TYPE_NAMES = {1: "Li", 2: "La", 3: "Zr", 4: "O"}
+
+
+def open_trajectory(path: Path):
+    if path.suffix == ".gz":
+        return gzip.open(path, "rt", encoding="utf-8")
+    return path.open(encoding="utf-8")
 
 
 def parse_args() -> argparse.Namespace:
@@ -193,7 +200,7 @@ def compute_motion_descriptors(
     max_centers: int | None,
     rng: np.random.Generator,
 ):
-    with traj_path.open("r", encoding="utf-8", errors="ignore") as handle:
+    with open_trajectory(traj_path) as handle:
         first = parse_traj_frame(handle)
         if first is None:
             raise ValueError(f"Empty trajectory: {traj_path}")
@@ -356,6 +363,8 @@ def main() -> None:
             break
         try:
             traj_path = job_dir / f"traj_T{args.temperature}.lammpstrj"
+            if not traj_path.exists():
+                traj_path = traj_path.with_suffix(".lammpstrj.gz")
             if not traj_path.exists():
                 raise FileNotFoundError(f"Missing {traj_path.name}")
             dyn = compute_motion_descriptors(

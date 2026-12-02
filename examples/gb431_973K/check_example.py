@@ -9,8 +9,9 @@ from scipy.constants import Boltzmann, elementary_charge
 HERE = Path(__file__).resolve().parent
 SOFT = HERE.parents[1] / "analysis" / "softness"
 sys.path.insert(0, str(SOFT))
-from extract_li_softness_dataset import (gaussian_radial_features, parse_traj_frame,
+from extract_li_softness_dataset import (parse_traj_frame,
                                          read_lammps_data, select_li_core)
+from score import score_frame
 
 
 def main():
@@ -29,14 +30,8 @@ def main():
             pos = xyz[order[np.searchsorted(fid[order], np.sort(cohort))]]
             if not steps:
                 origin = pos.copy()
-                _, centers, coords, *_ = select_li_core(fid, ft, xyz, box, 1, 30., 10.)
-                i = np.argmin(centers)
-                feat = gaussian_radial_features(centers[[i]], coords[[i]], fid, ft, xyz,
-                                                0.1, 12., 0.1)
-                with np.load(SOFT / "svm_softness_model_scaler_Dcum_MSD_top15_noLiLi.npz") as w:
-                    scaled = (feat[:, w["feature_cols"]] - w["scaler_mean"]) / w["scaler_scale"]
-                    score = (scaled @ w["coef"] + w["intercept"]).item()
-                print(f"First-frame Li ID {centers[i]}: SVM decision score = {score:.7f}")
+                _, scores = score_frame(frame, [2])
+                print(f"First-frame Li ID 2: SVM decision score = {scores[0]:.7f}")
             dr = pos - origin
             dr -= dr.mean(axis=0)
             steps.append(step)
